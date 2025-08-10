@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Supabase Live Input Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <h2>Type here and watch live input sent to Supabase</h2>
+  <input id="userInput" type="text" placeholder="Start typing..." style="width:300px; padding:10px; font-size:18px;" />
+
+  <ul id="inputList"></ul>
+
+  <script>
+    // Your Supabase project URL and anon public API key
+    const supabaseUrl = 'https://qysxfyfpqqejpgzjsezf.supabase.co';
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF5c3hmeWZwcXFlanBnempzZXpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ3NzUxMzMsImV4cCI6MjA3MDM1MTEzM30.gZ7xyjWH_xcNaaSWVQLqJKJoBXUNru9bO0oka4UiUHM';
+
+    // Initialize Supabase client
+    const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+    const inputBox = document.getElementById('userInput');
+    const inputList = document.getElementById('inputList');
+
+    // Send input to Supabase on every input event
+    inputBox.addEventListener('input', async (e) => {
+      const text = e.target.value;
+      if (text.trim() === '') return;
+
+      await supabase.from('live_inputs').insert([{ text }]);
+    });
+
+    // Listen for new inputs in real time
+    supabase
+      .channel('public:live_inputs')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_inputs' }, payload => {
+        const li = document.createElement('li');
+        li.textContent = `[${new Date(payload.new.inserted_at).toLocaleTimeString()}] ${payload.new.text}`;
+        inputList.appendChild(li);
+      })
+      .subscribe();
+  </script>
+</body>
+</html>
